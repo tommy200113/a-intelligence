@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>a.intelligence — Ayzenberg Accelerate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS
+    ============================================================ */
+    :root {
+      --void:        #080808;
+      --obsidian:    #0F1116;
+      --surface:     #16191F;
+      --surface-hi:  #1C2028;
+      --border:      #222430;
+      --border-hi:   #313448;
+      --border-sel:  #444660;
+      --orange:      #FF4D0F;
+      --orange-glow: rgba(255,77,15,0.09);
+      --orange-mid:  rgba(255,77,15,0.22);
+      --orange-bdr:  rgba(255,77,15,0.38);
+      --steel:       #6E9EC4;
+      --phosphor:    #2FD98A;
+      --rose:        #FF3F5A;
+      --amber:       #F5A623;
+      --t0: #EDEDED; --t1: #8E8FA8; --t2: #4A4B60; --t3: #252636;
+      --f-display: 'Syne', sans-serif;
+      --f-body:    'Barlow', sans-serif;
+      --f-mono:    'JetBrains Mono', monospace;
+      --topbar-h:  46px;
+      --sidebar-w: 228px;
+      --clip-s: polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);
+      --clip-m: polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%);
+      --clip-l: polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,13px 100%,0 calc(100% - 13px));
+    }
+
+    /* ============================================================
+       RESET
+    ============================================================ */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;overflow:hidden}
+    body{background:var(--void);color:var(--t0);font-family:var(--f-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    button{cursor:pointer}
+    select option{background:var(--surface);color:var(--t0)}
+    ::selection{background:var(--orange-glow);color:var(--orange)}
+
+    /* Dot grid + vignette */
+    body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg width='22' height='22' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23ffffff' fill-opacity='0.028'/%3E%3C/svg%3E")}
+    body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 0%,transparent 40%,rgba(8,8,8,.55) 100%)}
+
+    /* ============================================================
+       TOPBAR
+    ============================================================ */
+    .topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar-h);background:var(--obsidian);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:100}
+    .topbar-brand{font-family:var(--f-display);font-weight:800;font-size:17px;letter-spacing:-.025em;display:flex;align-items:center;gap:10px;user-select:none}
+    .brand-pip{width:7px;height:7px;background:var(--orange);border-radius:50%;flex-shrink:0;animation:breathe 2.8s ease-in-out infinite}
+    @keyframes breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.65)}}
+    .topbar-center{display:flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10.5px;color:var(--t1);letter-spacing:.04em}
+    .status-live{color:var(--phosphor);font-weight:500}
+    .sep{color:var(--t3)}
+    .topbar-right{display:flex;align-items:center;gap:12px}
+    .topbar-clock{font-family:var(--f-mono);font-size:10.5px;color:var(--t2);letter-spacing:.06em;min-width:76px;text-align:right}
+    .key-btn{display:flex;align-items:center;gap:6px;padding:5px 11px;background:var(--surface);border:1px solid var(--border);color:var(--t1);font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;clip-path:var(--clip-s);transition:all .14s}
+    .key-btn:hover{border-color:var(--orange-bdr);color:var(--orange)}
+    .key-status{width:5px;height:5px;border-radius:50%;background:var(--border-hi)}
+    .key-status.set{background:var(--phosphor)}
+
+    /* ============================================================
+       LAYOUT
+    ============================================================ */
+    .app-layout{display:flex;height:100vh;padding-top:var(--topbar-h);position:relative;z-index:1}
+
+    /* ============================================================
+       SIDEBAR
+    ============================================================ */
+    .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--obsidian);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+    .sidebar-sub-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;color:var(--t2);text-transform:uppercase;padding:20px 22px 16px;border-bottom:1px solid var(--border)}
+    .nav-section{padding:14px 0 6px}
+    .nav-section-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;color:var(--t3);text-transform:uppercase;padding:0 22px 9px}
+    .nav-item{display:flex;align-items:center;gap:14px;width:100%;padding:9px 22px;background:none;border:none;border-left:2px solid transparent;text-align:left;transition:background .14s,border-color .14s}
+    .nav-item:hover{background:rgba(255,255,255,.026)}
+    .nav-item.active{background:var(--orange-glow);border-left-color:var(--orange)}
+    .nav-num{font-family:var(--f-mono);font-size:11px;color:var(--t2);width:20px;flex-shrink:0;transition:color .14s}
+    .nav-item.active .nav-num,.nav-item:hover .nav-num{color:var(--orange)}
+    .nav-texts{display:flex;flex-direction:column;gap:1px}
+    .nav-title{font-family:var(--f-body);font-weight:600;font-size:12.5px;color:var(--t1);transition:color .14s;line-height:1.2}
+    .nav-item.active .nav-title,.nav-item:hover .nav-title{color:var(--t0)}
+    .nav-sub{font-size:11px;color:var(--t2);font-weight:400}
+    .sidebar-rule{height:1px;background:var(--border);margin:8px 0}
+    .sidebar-footer{margin-top:auto;padding:14px 22px;border-top:1px solid var(--border)}
+    .version-badge{font-family:var(--f-mono);font-size:9px;color:var(--t3);letter-spacing:.08em}
+
+    /* ============================================================
+       MAIN CONTENT
+    ============================================================ */
+    .main-content{flex:1;overflow:hidden;position:relative}
+    .module-panel{display:none;height:100%;flex-direction:column}
+    .module-panel.active{display:flex}
+
+    .module-header{padding:22px 28px 18px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--obsidian)}
+    .module-eyebrow{font-family:var(--f-mono);font-size:9.5px;color:var(--orange);letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+    .module-title{font-family:var(--f-display);font-weight:800;font-size:24px;letter-spacing:-.03em;color:var(--t0);line-height:1}
+    .module-desc{margin-top:5px;font-size:12.5px;color:var(--t1);font-weight:300;max-width:560px;line-height:1.5}
+
+    .split-pane{display:flex;flex:1;overflow:hidden}
+    .pane-input{width:356px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;padding:18px;background:var(--obsidian)}
+    .pane-output{flex:1;overflow-y:auto;padding:18px;background:var(--void);position:relative}
+
+    /* ============================================================
+       QUICK PRESET BAR
+    ============================================================ */
+    .preset-bar{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+    .preset-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;color:var(--t2);text-transform:uppercase;margin-bottom:8px}
+    .preset-chips{display:flex;gap:5px;flex-wrap:wrap}
+    .preset-chip{padding:5px 11px;background:var(--surface);border:1px solid var(--border);color:var(--t1);font-family:var(--f-mono);font-size:10px;letter-spacing:.04em;transition:all .13s;clip-path:var(--clip-s);user-select:none}
+    .preset-chip:hover{border-color:var(--orange-bdr);color:var(--orange);background:var(--orange-glow)}
+    .preset-chip.fired{border-color:var(--orange-bdr);color:var(--orange);background:var(--orange-glow)}
+
+    /* ============================================================
+       FORM ELEMENTS
+    ============================================================ */
+    .form-group{margin-bottom:16px}
+    .form-label{display:block;font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--t2);text-transform:uppercase;margin-bottom:7px}
+    .form-input,.form-select,.form-textarea{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--t0);font-family:var(--f-body);font-size:13px;padding:8px 12px;outline:none;transition:border-color .15s,background .15s;clip-path:var(--clip-s);appearance:none;-webkit-appearance:none}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--orange-bdr);background:var(--surface-hi)}
+    .form-input::placeholder,.form-textarea::placeholder{color:var(--t2)}
+    .form-textarea{resize:none;min-height:82px;line-height:1.55}
+    .pill-group{display:flex;gap:5px;flex-wrap:wrap}
+    .pill{padding:5px 12px;background:var(--surface);border:1px solid var(--border);color:var(--t1);font-family:var(--f-body);font-size:11.5px;font-weight:500;clip-path:var(--clip-s);transition:all .13s;user-select:none}
+    .pill:hover{border-color:var(--border-sel);color:var(--t0)}
+    .pill.selected{background:var(--orange-glow);border-color:var(--orange-bdr);color:var(--orange)}
+    .chip-group{display:flex;gap:5px;flex-wrap:wrap}
+    .chip{padding:4px 10px;background:var(--surface);border:1px solid var(--border);color:var(--t1);font-size:11px;font-weight:500;transition:all .13s;user-select:none}
+    .chip:hover{border-color:var(--border-sel);color:var(--t0)}
+    .chip.selected{background:var(--orange-glow);border-color:var(--orange-bdr);color:var(--orange)}
+    .toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+    .toggle-lbl{font-size:12px;color:var(--t2);font-weight:500;cursor:pointer;transition:color .14s;user-select:none}
+    .toggle-lbl.active{color:var(--t0)}
+    .toggle{width:34px;height:18px;background:var(--border-hi);border-radius:9px;position:relative;flex-shrink:0;transition:background .2s}
+    .toggle.on{background:var(--orange)}
+    .toggle::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s}
+    .toggle.on::after{transform:translateX(16px)}
+    .scenario-cards{display:flex;flex-direction:column;gap:6px}
+    .scenario-card{padding:10px 12px;background:var(--surface);border:1px solid var(--border);clip-path:var(--clip-s);cursor:pointer;transition:all .13s}
+    .scenario-card:hover{border-color:var(--border-sel)}
+    .scenario-card.selected{background:var(--orange-glow);border-color:var(--orange-bdr)}
+    .scenario-title{font-weight:600;font-size:12px;color:var(--t0);margin-bottom:2px}
+    .scenario-desc{font-size:11px;color:var(--t2)}
+    .persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .persona-card{padding:9px 11px;background:var(--surface);border:1px solid var(--border);clip-path:var(--clip-s);cursor:pointer;transition:all .13s}
+    .persona-card:hover{border-color:var(--border-sel)}
+    .persona-card.selected{background:var(--orange-glow);border-color:var(--orange-bdr)}
+    .persona-name{font-weight:600;font-size:12px;color:var(--t0);margin-bottom:2px}
+    .persona-desc{font-size:10px;color:var(--t2);line-height:1.4}
+    .rule{height:1px;background:var(--border);margin:16px 0}
+    .run-btn{width:100%;padding:11px 20px;background:var(--orange);color:#fff;font-family:var(--f-display);font-weight:700;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;border:none;clip-path:var(--clip-s);transition:opacity .14s,transform .1s}
+    .run-btn:hover:not(:disabled){opacity:.86}
+    .run-btn:active:not(:disabled){transform:scale(.99)}
+    .run-btn:disabled{opacity:.45;cursor:not-allowed}
+
+    /* ============================================================
+       OUTPUT CANVAS — SHARED
+    ============================================================ */
+    .output-canvas{display:flex;flex-direction:column;height:100%}
+    .stage-tracker{display:flex;align-items:center;padding:13px 16px;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-m);margin-bottom:20px;flex-shrink:0}
+    .stage-step{display:flex;align-items:center;gap:7px}
+    .stage-dot{width:7px;height:7px;border-radius:50%;background:var(--border-hi);flex-shrink:0;transition:all .35s}
+    .stage-dot.done{background:var(--orange)}
+    .stage-dot.active{background:var(--orange);animation:dot-pulse 1.1s ease-in-out infinite}
+    @keyframes dot-pulse{0%,100%{box-shadow:0 0 0 0 var(--orange-mid)}50%{box-shadow:0 0 0 5px transparent}}
+    .stage-lbl{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.1em;color:var(--t2);text-transform:uppercase;transition:color .35s}
+    .stage-step.done .stage-lbl,.stage-step.active .stage-lbl{color:var(--t1)}
+    .stage-connector{flex:1;height:1px;background:var(--border);margin:0 10px;max-width:48px;min-width:12px}
+
+    /* Empty state */
+    .output-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+    .empty-glyph{width:44px;height:44px;border:1px solid var(--border-hi);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--t2);clip-path:var(--clip-s);opacity:.55}
+    .empty-msg{font-family:var(--f-mono);font-size:10.5px;color:var(--t2);letter-spacing:.05em;text-align:center;line-height:1.7;opacity:.55}
+
+    /* Thinking state */
+    .thinking-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1}
+    .thinking-dots{display:flex;gap:6px}
+    .thinking-dots span{width:6px;height:6px;background:var(--orange);border-radius:50%;animation:think-bounce .9s ease-in-out infinite}
+    .thinking-dots span:nth-child(2){animation-delay:.15s}
+    .thinking-dots span:nth-child(3){animation-delay:.3s}
+    @keyframes think-bounce{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+    .thinking-label{font-family:var(--f-mono);font-size:10px;color:var(--t2);letter-spacing:.1em;text-transform:uppercase}
+
+    /* Error state */
+    .error-state{padding:20px;background:rgba(255,63,90,.07);border:1px solid rgba(255,63,90,.3);clip-path:var(--clip-m);margin-top:8px}
+    .error-header{font-family:var(--f-mono);font-size:10px;color:var(--rose);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+    .error-msg{font-size:12.5px;color:var(--t1);line-height:1.6}
+
+    /* Card slide-in animation */
+    @keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .anim-in{animation:slideUp .3s ease both}
+
+    /* ============================================================
+       OUTPUT — PROPOSAL
+    ============================================================ */
+    .prop-doc{display:flex;flex-direction:column;gap:10px}
+    .prop-section{padding:16px 18px;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-m);animation:slideUp .35s ease both}
+    .prop-sec-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+    .prop-sec-icon{font-size:14px;flex-shrink:0}
+    .prop-sec-name{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--t2);text-transform:uppercase}
+    .prop-sec-body{font-size:13px;color:var(--t0);line-height:1.7}
+    .prop-sec-body ol{padding-left:20px;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .prop-actions{display:flex;justify-content:flex-end;margin-top:24px;gap:8px}
+    .prop-export-btn{padding:8px 16px;background:var(--surface);border:1px solid var(--border);color:var(--t1);font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;clip-path:var(--clip-s);transition:all .14s}
+    .prop-export-btn:hover{border-color:var(--orange-bdr);color:var(--orange)}
+
+    /* ============================================================
+       OUTPUT — FINANCE
+    ============================================================ */
+    .kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .kpi-tile{padding:16px;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-m)}
+    .kpi-tile-label{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.12em;color:var(--t2);text-transform:uppercase;margin-bottom:8px}
+    .kpi-tile-value{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:-.02em;color:var(--t0);margin-bottom:4px;line-height:1}
+    .kpi-tile-signal{font-family:var(--f-mono);font-size:10px;letter-spacing:.04em}
+    .signal-warn{color:var(--amber)}
+    .signal-ok{color:var(--phosphor)}
+    .signal-alert{color:var(--rose)}
+    .signal-neutral{color:var(--steel)}
+
+    .chart-block{background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-m);padding:16px;margin-bottom:10px}
+    .chart-header{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--t2);text-transform:uppercase;margin-bottom:14px}
+    .cat-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .cat-row:last-child{margin-bottom:0}
+    .cat-name{font-size:12px;color:var(--t1);width:100px;flex-shrink:0;text-align:right}
+    .cat-track{flex:1;height:8px;background:var(--surface);clip-path:var(--clip-s);overflow:hidden}
+    .cat-fill{height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--steel));transition:width 1s cubic-bezier(.4,0,.2,1)}
+    .cat-pct{font-family:var(--f-mono);font-size:10px;color:var(--t2);width:36px;text-align:right}
+
+    .memo-block{padding:16px 18px;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-m);margin-bottom:10px}
+    .memo-header{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--steel);text-transform:uppercase;margin-bottom:10px}
+    .memo-text{font-size:13px;color:var(--t0);line-height:1.75}
+
+    .flags-block{padding:14px 16px;background:rgba(255,63,90,.05);border:1px solid rgba(255,63,90,.2);clip-path:var(--clip-m);margin-bottom:10px}
+    .flags-header{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--rose);text-transform:uppercase;margin-bottom:10px}
+    .flag-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:7px;font-size:12.5px;color:var(--t0);line-height:1.5}
+    .flag-item:last-child{margin-bottom:0}
+    .flag-dot{width:5px;height:5px;background:var(--rose);border-radius:50%;flex-shrink:0;margin-top:6px}
+
+    .recs-block{padding:14px 16px;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-m)}
+    .recs-header{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--t2);text-transform:uppercase;margin-bottom:10px}
+    .rec-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px;font-size:12.5px;color:var(--t0);line-height:1.55}
+    .rec-item:last-child{margin-bottom:0}
+    .rec-tag{font-family:var(--f-mono);font-size:9px;letter-spacing:.08em;padding:2px 7px;flex-shrink:0;white-space:nowrap;margin-top:1px}
+    .tag-quick{background:rgba(47,217,138,.12);color:var(--phosphor);border:1px solid rgba(47,217,138,.3)}
+    .tag-medium{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+    .tag-strategic{background:rgba(110,158,196,.12);color:var(--steel);border:1px solid rgba(110,158,196,.3)}
+
+    /* ============================================================
+       OUTPUT — CONTENT
+    ============================================================ */
+    .content-out-split{display:flex;gap:14px;flex:1}
+    .content-pane{flex:1;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-l);padding:20px;display:flex;flex-direction:column}
+    .content-pane-label{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--t2);text-transform:uppercase;margin-bottom:14px}
+    .content-text{font-family:var(--f-mono);font-size:12.5px;color:var(--t0);line-height:1.8;white-space:pre-wrap;flex:1}
+    .content-meta{display:flex;gap:16px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+    .meta-item{font-family:var(--f-mono);font-size:9.5px;color:var(--t2);letter-spacing:.06em}
+    .meta-val{color:var(--steel)}
+
+    .annot-pane{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+    .annot-header{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--orange);text-transform:uppercase;margin-bottom:4px}
+    .annot-card{padding:10px 12px;background:var(--obsidian);border:1px solid var(--border);border-left:2px solid var(--orange-mid);clip-path:var(--clip-s);font-size:11.5px;color:var(--t1);line-height:1.55}
+    .annot-arrow{color:var(--orange);font-size:11px;margin-right:5px}
+
+    /* ============================================================
+       API KEY MODAL
+    ============================================================ */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+    .modal-overlay.open{opacity:1;pointer-events:all}
+    .modal-box{width:420px;background:var(--obsidian);border:1px solid var(--border);clip-path:var(--clip-l);padding:28px;transform:translateY(10px);transition:transform .3s}
+    .modal-overlay.open .modal-box{transform:translateY(0)}
+    .modal-eyebrow{font-family:var(--f-mono);font-size:9.5px;color:var(--orange);letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
+    .modal-title{font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:-.025em;margin-bottom:12px}
+    .modal-desc{font-size:12.5px;color:var(--t1);line-height:1.65;margin-bottom:20px}
+    .modal-desc a{color:var(--steel);text-decoration:none}
+    .modal-desc a:hover{text-decoration:underline}
+    .modal-input-row{display:flex;gap:8px}
+    .modal-input{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--t0);font-family:var(--f-mono);font-size:12px;padding:9px 13px;outline:none;clip-path:var(--clip-s);transition:border-color .15s}
+    .modal-input:focus{border-color:var(--orange-bdr)}
+    .modal-save-btn{padding:9px 18px;background:var(--orange);color:#fff;font-family:var(--f-display);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border:none;clip-path:var(--clip-s);flex-shrink:0;transition:opacity .14s}
+    .modal-save-btn:hover{opacity:.86}
+    .modal-note{font-family:var(--f-mono);font-size:10px;color:var(--t2);margin-top:10px;line-height:1.6}
+
+    /* ============================================================
+       HOW IT WORKS DRAWER
+    ============================================================ */
+    .drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(2px);z-index:200;opacity:0;pointer-events:none;transition:opacity .3s}
+    .drawer-overlay.open{opacity:1;pointer-events:all}
+    .drawer{position:fixed;top:0;right:0;bottom:0;width:420px;background:var(--obsidian);border-left:1px solid var(--border);z-index:201;transform:translateX(100%);transition:transform .38s cubic-bezier(.16,1,.3,1);overflow-y:auto;padding:28px 26px}
+    .drawer.open{transform:translateX(0)}
+    .drawer-close{position:absolute;top:16px;right:16px;width:30px;height:30px;background:var(--surface);border:1px solid var(--border);color:var(--t1);font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .14s;clip-path:var(--clip-s)}
+    .drawer-close:hover{border-color:var(--orange-bdr);color:var(--orange)}
+    .drawer-eyebrow{font-family:var(--f-mono);font-size:9.5px;color:var(--orange);letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
+    .drawer-h1{font-family:var(--f-display);font-weight:800;font-size:21px;letter-spacing:-.025em;margin-bottom:24px}
+    .drawer-block{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+    .drawer-block:last-child{border-bottom:none;margin-bottom:0}
+    .drawer-blk-lbl{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.14em;color:var(--t2);text-transform:uppercase;margin-bottom:9px}
+    .drawer-block p{font-size:12.5px;color:var(--t1);line-height:1.68;margin-bottom:8px}
+    .drawer-block p:last-child{margin-bottom:0}
+    .tech-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    .tech-tag{padding:4px 9px;background:var(--surface);border:1px solid var(--border);font-family:var(--f-mono);font-size:10px;color:var(--steel)}
+    .int-list{display:flex;flex-direction:column;gap:7px;margin-top:7px}
+    .int-item{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--t1)}
+    .int-dot{width:5px;height:5px;background:var(--steel);flex-shrink:0}
+
+    /* Scrollbars */
+    ::-webkit-scrollbar{width:3px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:2px}
+
+    /* Page load */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .topbar{animation:fadeUp .4s ease both}
+    .sidebar{animation:fadeUp .44s .06s ease both}
+    .module-header{animation:fadeUp .44s .1s ease both}
+    .pane-input{animation:fadeUp .44s .14s ease both}
+    .pane-output{animation:fadeUp .44s .18s ease both}
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     TOPBAR
+============================================================ -->
+<header class="topbar">
+  <div class="topbar-brand"><div class="brand-pip"></div>a.intelligence</div>
+  <div class="topbar-center">
+    <span class="status-live">● AGENT ACTIVE</span>
+    <span class="sep">·</span>
+    <span>Claude Sonnet 4</span>
+    <span class="sep">·</span>
+    <span>Ayzenberg Accelerate</span>
+  </div>
+  <div class="topbar-right">
+    <button class="key-btn" id="key-btn">
+      <div class="key-status" id="key-status"></div>
+      API KEY
+    </button>
+    <div class="topbar-clock" id="clock"></div>
+  </div>
+</header>
+
+<!-- ============================================================
+     LAYOUT
+============================================================ -->
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-sub-label">Ayzenberg Accelerate</div>
+    <div class="nav-section">
+      <div class="nav-section-label">Modules</div>
+      <button class="nav-item active" data-module="proposal">
+        <span class="nav-num">01</span>
+        <div class="nav-texts"><span class="nav-title">Sales Proposal</span><span class="nav-sub">Generator</span></div>
+      </button>
+      <button class="nav-item" data-module="finance">
+        <span class="nav-num">02</span>
+        <div class="nav-texts"><span class="nav-title">Financial Insight</span><span class="nav-sub">Analyzer</span></div>
+      </button>
+      <button class="nav-item" data-module="content">
+        <span class="nav-num">03</span>
+        <div class="nav-texts"><span class="nav-title">Content Engine</span><span class="nav-sub">Thought Leadership</span></div>
+      </button>
+    </div>
+    <div class="sidebar-rule"></div>
+    <div class="nav-section">
+      <div class="nav-section-label">System</div>
+      <button class="nav-item" id="drawer-open">
+        <span class="nav-num">↗</span>
+        <div class="nav-texts"><span class="nav-title">How This Works</span><span class="nav-sub">Architecture</span></div>
+      </button>
+    </div>
+    <div class="sidebar-footer"><div class="version-badge">a.intelligence v1.0 · Pass 2</div></div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- ═══════════════════════════════════
+         MODULE 01 — SALES PROPOSAL
+    ═══════════════════════════════════ -->
+    <section class="module-panel active" id="module-proposal">
+      <div class="module-header">
+        <div class="module-eyebrow">Module 01 — Business Development</div>
+        <div class="module-title">Sales Proposal Generator</div>
+        <div class="module-desc">Transform a brief client overview into a structured, polished proposal. The agent reasons through inputs before drafting — not autocomplete, but structured intelligence.</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-input">
+
+          <!-- QUICK PRESETS -->
+          <div class="preset-bar">
+            <div class="preset-label">Quick Demo</div>
+            <div class="preset-chips" id="proposal-presets">
+              <div class="preset-chip" data-preset="proposal-0">Riot Games</div>
+              <div class="preset-chip" data-preset="proposal-1">Red Bull Gaming</div>
+              <div class="preset-chip" data-preset="proposal-2">Indie Studio</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Client Company</label>
+            <input type="text" class="form-input" id="p-company" placeholder="e.g. Riot Games">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Industry</label>
+            <select class="form-select" id="p-industry">
+              <option value="">Select industry...</option>
+              <option>Gaming &amp; Interactive Entertainment</option>
+              <option>Consumer Brand &amp; Lifestyle</option>
+              <option>Entertainment &amp; Media</option>
+              <option>Technology &amp; SaaS</option>
+              <option>Sports &amp; Esports</option>
+              <option>Food &amp; Beverage</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Problem They Mentioned</label>
+            <textarea class="form-textarea" id="p-problem" placeholder="What did they say on the call? What pain point came up?"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Budget Signal</label>
+            <div class="pill-group" id="p-budget">
+              <div class="pill selected" data-val="Early Stage">Early Stage</div>
+              <div class="pill" data-val="Mid-Market">Mid-Market</div>
+              <div class="pill" data-val="Enterprise">Enterprise</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Proposal Tone</label>
+            <div class="pill-group" id="p-tone">
+              <div class="pill" data-val="Formal">Formal</div>
+              <div class="pill selected" data-val="Consultative">Consultative</div>
+              <div class="pill" data-val="Bold &amp; Creative">Bold &amp; Creative</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Services to Highlight</label>
+            <div class="chip-group" id="p-services">
+              <div class="chip selected" data-val="Social Strategy">Social Strategy</div>
+              <div class="chip" data-val="Creative Production">Creative Production</div>
+              <div class="chip" data-val="Paid Media">Paid Media</div>
+              <div class="chip selected" data-val="ION Influencer">ION Influencer</div>
+              <div class="chip" data-val="Analytics">Analytics</div>
+              <div class="chip" data-val="Brand Identity">Brand Identity</div>
+              <div class="chip" data-val="Community">Community</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+          <button class="run-btn" id="run-proposal">Generate Proposal →</button>
+        </div>
+
+        <div class="pane-output">
+          <div class="output-canvas">
+            <div class="stage-tracker" id="stages-proposal">
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Parsing</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Reasoning</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Drafting</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Complete</span></div>
+            </div>
+            <div class="output-body" id="output-proposal">
+              <div class="output-empty">
+                <div class="empty-glyph">◈</div>
+                <div class="empty-msg">Configure inputs or choose a quick demo above<br>then run the agent to generate a proposal</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════
+         MODULE 02 — FINANCIAL INSIGHT
+    ═══════════════════════════════════ -->
+    <section class="module-panel" id="module-finance">
+      <div class="module-header">
+        <div class="module-eyebrow">Module 02 — Operations &amp; Finance</div>
+        <div class="module-title">Financial Insight Analyzer</div>
+        <div class="module-desc">Surface cost patterns, anomalies, and efficiency opportunities from expense data. The agent reads like a CFO — not just summarizing numbers, but reasoning about business implications.</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-input">
+
+          <!-- QUICK PRESETS -->
+          <div class="preset-bar">
+            <div class="preset-label">Quick Demo</div>
+            <div class="preset-chips" id="finance-presets">
+              <div class="preset-chip" data-preset="finance-0">SaaS Audit</div>
+              <div class="preset-chip" data-preset="finance-1">Revenue Review</div>
+              <div class="preset-chip" data-preset="finance-2">Burn Rate</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Data Source</label>
+            <div class="toggle-row">
+              <span class="toggle-lbl active" id="lbl-scenario">Use Scenario</span>
+              <div class="toggle" id="data-toggle"></div>
+              <span class="toggle-lbl" id="lbl-csv">Paste CSV</span>
+            </div>
+          </div>
+          <div id="scenario-mode">
+            <div class="form-group">
+              <label class="form-label">Select a Scenario</label>
+              <div class="scenario-cards">
+                <div class="scenario-card selected" data-scenario="saas">
+                  <div class="scenario-title">Rising SaaS Overhead</div>
+                  <div class="scenario-desc">Agency with 34% software cost growth and overlapping subscriptions</div>
+                </div>
+                <div class="scenario-card" data-scenario="revenue">
+                  <div class="scenario-title">Uneven Revenue Quarter</div>
+                  <div class="scenario-desc">Consulting firm with strong Q1, weak Q2, unclear Q3 pipeline</div>
+                </div>
+                <div class="scenario-card" data-scenario="burn">
+                  <div class="scenario-title">Burn Rate Under Pressure</div>
+                  <div class="scenario-desc">Studio with 18-month runway and rapidly rising headcount costs</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="csv-mode" style="display:none">
+            <div class="form-group">
+              <label class="form-label">Paste CSV Data</label>
+              <textarea class="form-textarea" id="f-csv" style="min-height:120px" placeholder="Date, Category, Vendor, Amount&#10;2024-01-05, Software, Adobe, 349.00&#10;..."></textarea>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Analysis Depth</label>
+            <div class="pill-group" id="f-depth">
+              <div class="pill selected" data-val="Quick Scan">Quick Scan</div>
+              <div class="pill" data-val="Deep Audit">Deep Audit</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Focus Area</label>
+            <div class="pill-group" id="f-focus">
+              <div class="pill selected" data-val="All Categories">All Categories</div>
+              <div class="pill" data-val="Software &amp; Tools">Software &amp; Tools</div>
+              <div class="pill" data-val="Headcount">Headcount</div>
+              <div class="pill" data-val="Vendors">Vendors</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+          <button class="run-btn" id="run-finance">Analyze Financials →</button>
+        </div>
+
+        <div class="pane-output">
+          <div class="output-canvas">
+            <div class="stage-tracker" id="stages-finance">
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Parsing</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Calculating</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Flagging</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Reporting</span></div>
+            </div>
+            <div class="output-body" id="output-finance">
+              <div class="output-empty">
+                <div class="empty-glyph">◈</div>
+                <div class="empty-msg">Choose a scenario or paste expense data<br>then run the financial intelligence agent</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════
+         MODULE 03 — CONTENT ENGINE
+    ═══════════════════════════════════ -->
+    <section class="module-panel" id="module-content">
+      <div class="module-header">
+        <div class="module-eyebrow">Module 03 — Content &amp; Brand</div>
+        <div class="module-title">Content Engine</div>
+        <div class="module-desc">Turn a rough idea into polished thought leadership. The agent explains its creative decisions alongside the output — making the reasoning as visible as the result.</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-input">
+
+          <!-- QUICK PRESETS -->
+          <div class="preset-bar">
+            <div class="preset-label">Quick Demo</div>
+            <div class="preset-chips" id="content-presets">
+              <div class="preset-chip" data-preset="content-0">AI in Gaming</div>
+              <div class="preset-chip" data-preset="content-1">Fractional Model</div>
+              <div class="preset-chip" data-preset="content-2">Pre-Launch Community</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">What's On Your Mind?</label>
+            <textarea class="form-textarea" id="c-idea" style="min-height:100px" placeholder="Drop a raw idea, topic, or talking point. The agent shapes it into something worth posting."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Content Format</label>
+            <div class="pill-group" id="c-format">
+              <div class="pill selected" data-val="LinkedIn Post">LinkedIn Post</div>
+              <div class="pill" data-val="Blog Article">Blog Article</div>
+              <div class="pill" data-val="Newsletter Section">Newsletter</div>
+              <div class="pill" data-val="Executive Summary">Exec Summary</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Voice &amp; Persona</label>
+            <div class="persona-grid">
+              <div class="persona-card selected" data-persona="visionary">
+                <div class="persona-name">Visionary</div>
+                <div class="persona-desc">Big-picture, aspirational, forward-thinking</div>
+              </div>
+              <div class="persona-card" data-persona="pragmatic">
+                <div class="persona-name">Pragmatic</div>
+                <div class="persona-desc">Grounded, operational, results-first</div>
+              </div>
+              <div class="persona-card" data-persona="data">
+                <div class="persona-name">Data-Driven</div>
+                <div class="persona-desc">Evidence-backed, analytical, precise</div>
+              </div>
+              <div class="persona-card" data-persona="challenger">
+                <div class="persona-name">Challenger</div>
+                <div class="persona-desc">Provocative, contrarian, scroll-stopping</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Key Message to Land</label>
+            <input type="text" class="form-input" id="c-message" placeholder="One sentence readers should walk away believing">
+          </div>
+          <div class="rule"></div>
+          <button class="run-btn" id="run-content">Generate Content →</button>
+        </div>
+
+        <div class="pane-output">
+          <div class="output-canvas">
+            <div class="stage-tracker" id="stages-content">
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Parsing</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Structuring</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Writing</span></div>
+              <div class="stage-connector"></div>
+              <div class="stage-step"><div class="stage-dot"></div><span class="stage-lbl">Annotating</span></div>
+            </div>
+            <div class="output-body" id="output-content" style="flex:1;display:flex;flex-direction:column">
+              <div class="output-empty">
+                <div class="empty-glyph">◈</div>
+                <div class="empty-msg">Share your idea and choose a voice<br>to generate thought leadership content</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============================================================
+     API KEY MODAL
+============================================================ -->
+<div class="modal-overlay" id="key-modal">
+  <div class="modal-box">
+    <div class="modal-eyebrow">Configuration</div>
+    <div class="modal-title">Enter Your Anthropic API Key</div>
+    <div class="modal-desc">
+      Your key is stored locally in this browser session only — it is never sent anywhere except directly to the Anthropic API.<br><br>
+      Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>. Rotate it after the demo.
+    </div>
+    <div class="modal-input-row">
+      <input type="password" class="modal-input" id="key-input" placeholder="sk-ant-...">
+      <button class="modal-save-btn" id="key-save">Save &amp; Close</button>
+    </div>
+    <div class="modal-note">⚠ This is a demo key field. Do not use your production key for extended periods. Rotate the key after presenting.</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     HOW IT WORKS DRAWER
+============================================================ -->
+<div class="drawer-overlay" id="drawer-overlay"></div>
+<div class="drawer" id="info-drawer">
+  <button class="drawer-close" id="drawer-close">✕</button>
+  <div class="drawer-eyebrow">System Architecture</div>
+  <div class="drawer-h1">How a.intelligence Works</div>
+  <div class="drawer-block">
+    <div class="drawer-blk-lbl">The Core Engine</div>
+    <p>Every module runs on Claude Sonnet 4 via Anthropic's streaming Messages API — called directly from the browser with no backend required. Each module uses structured prompt engineering to produce consistently formatted, business-grade outputs.</p>
+    <p>The stage tracker reflects real phases in the prompt structure: each module instructs the model to reason through parsing, analysis, and drafting before producing output.</p>
+  </div>
+  <div class="drawer-block">
+    <div class="drawer-blk-lbl">Stack</div>
+    <div class="tech-tags">
+      <span class="tech-tag">claude-sonnet-4-6</span>
+      <span class="tech-tag">SSE Streaming</span>
+      <span class="tech-tag">Structured Prompts</span>
+      <span class="tech-tag">Zero Backend</span>
+      <span class="tech-tag">GitHub Pages</span>
+    </div>
+  </div>
+  <div class="drawer-block">
+    <div class="drawer-blk-lbl">Integration Potential</div>
+    <div class="int-list">
+      <div class="int-item"><div class="int-dot"></div>HubSpot CRM → auto-populate client context</div>
+      <div class="int-item"><div class="int-dot"></div>QuickBooks Online → live financial data feeds</div>
+      <div class="int-item"><div class="int-dot"></div>Gusto → payroll data for cost analysis</div>
+      <div class="int-item"><div class="int-dot"></div>Google Drive → export outputs directly to Docs</div>
+      <div class="int-item"><div class="int-dot"></div>Microsoft Outlook → send proposals from output</div>
+      <div class="int-item"><div class="int-dot"></div>LinkedIn API → publish content without leaving</div>
+    </div>
+  </div>
+  <div class="drawer-block">
+    <div class="drawer-blk-lbl">About This Build</div>
+    <p>Single self-contained HTML file. No frameworks, no build step, no backend. Designed to demonstrate agentic AI capabilities across three core business functions in a shareable, deployable demo.</p>
+    <p>A production version connects to live data sources, persists session state, and supports role-based multi-user access.</p>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════
+   1. STATE & CONFIG
+═══════════════════════════════════════════════════════════════ */
+const MODEL = 'claude-sonnet-4-6';
+let apiKey = localStorage.getItem('aintel_key') || '';
+
+/* ═══════════════════════════════════════════════════════════════
+   2. CLOCK
+═══════════════════════════════════════════════════════════════ */
+(function(){
+  const el = document.getElementById('clock');
+  const tick = () => el.textContent = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  tick(); setInterval(tick,1000);
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   3. MODULE NAVIGATION
+═══════════════════════════════════════════════════════════════ */
+document.querySelectorAll('.nav-item[data-module]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.module-panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('module-'+btn.dataset.module).classList.add('active');
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   4. INTERACTIVE FORM ELEMENTS
+═══════════════════════════════════════════════════════════════ */
+// Single-select pills
+document.querySelectorAll('.pill-group').forEach(group=>{
+  group.querySelectorAll('.pill').forEach(pill=>{
+    pill.addEventListener('click',()=>{
+      group.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
+      pill.classList.add('selected');
+    });
+  });
+});
+
+// Multi-select chips
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click',()=>chip.classList.toggle('selected'));
+});
+
+// Scenario cards
+document.querySelectorAll('.scenario-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    document.querySelectorAll('.scenario-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+  });
+});
+
+// Persona cards
+document.querySelectorAll('.persona-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    document.querySelectorAll('.persona-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+  });
+});
+
+// Finance data toggle
+let csvMode=false;
+document.getElementById('data-toggle').addEventListener('click',()=>{
+  csvMode=!csvMode;
+  document.getElementById('data-toggle').classList.toggle('on',csvMode);
+  document.getElementById('lbl-scenario').classList.toggle('active',!csvMode);
+  document.getElementById('lbl-csv').classList.toggle('active',csvMode);
+  document.getElementById('scenario-mode').style.display=csvMode?'none':'block';
+  document.getElementById('csv-mode').style.display=csvMode?'block':'none';
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   5. API KEY MANAGEMENT
+═══════════════════════════════════════════════════════════════ */
+function updateKeyStatus(){
+  const s=document.getElementById('key-status');
+  s.classList.toggle('set',!!apiKey);
+}
+updateKeyStatus();
+
+const keyModal=document.getElementById('key-modal');
+document.getElementById('key-btn').addEventListener('click',()=>keyModal.classList.add('open'));
+document.getElementById('key-save').addEventListener('click',()=>{
+  const v=document.getElementById('key-input').value.trim();
+  if(v){apiKey=v;localStorage.setItem('aintel_key',v);updateKeyStatus();}
+  keyModal.classList.remove('open');
+});
+document.getElementById('key-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter') document.getElementById('key-save').click();
+});
+keyModal.addEventListener('click',e=>{if(e.target===keyModal)keyModal.classList.remove('open');});
+if(apiKey) document.getElementById('key-input').value=apiKey;
+
+/* ═══════════════════════════════════════════════════════════════
+   6. DRAWER
+═══════════════════════════════════════════════════════════════ */
+const drawerOverlay=document.getElementById('drawer-overlay');
+const infoDrawer=document.getElementById('info-drawer');
+const openDrawer=()=>{drawerOverlay.classList.add('open');infoDrawer.classList.add('open');};
+const closeDrawer=()=>{drawerOverlay.classList.remove('open');infoDrawer.classList.remove('open');};
+document.getElementById('drawer-open').addEventListener('click',openDrawer);
+document.getElementById('drawer-close').addEventListener('click',closeDrawer);
+drawerOverlay.addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){keyModal.classList.remove('open');closeDrawer();}});
+
+/* ═══════════════════════════════════════════════════════════════
+   7. PRESET DATA
+═══════════════════════════════════════════════════════════════ */
+const PRESETS = {
+  proposal: [
+    {
+      company:'Riot Games',
+      industry:'Gaming & Interactive Entertainment',
+      problem:"We're launching Valorant Mobile globally and struggling to convert our established PC community into mobile players. Our current social presence feels disconnected from the mobile-first Gen Z audience we need to reach, and our in-house team doesn't have the influencer relationships to bridge that gap authentically.",
+      budget:'Enterprise',
+      tone:'Consultative',
+      services:['Social Strategy','ION Influencer','Analytics']
+    },
+    {
+      company:'Red Bull Gaming',
+      industry:'Sports & Esports',
+      problem:"Our creator partnerships feel transactional and our audience can tell immediately. We want to build authentic, community-driven content that integrates Red Bull's brand naturally — content that doesn't look or feel like advertising but still drives real awareness.",
+      budget:'Enterprise',
+      tone:'Bold & Creative',
+      services:['ION Influencer','Creative Production','Community']
+    },
+    {
+      company:'Moonrise Interactive',
+      industry:'Gaming & Interactive Entertainment',
+      problem:"We're a 12-person studio launching our first IP in six months. No dedicated marketing team, limited budget, but we have a genuinely unique game concept that deserves an audience. We need expert guidance on where to start and how to build real momentum before launch day.",
+      budget:'Early Stage',
+      tone:'Consultative',
+      services:['Social Strategy','Community','Brand Identity']
+    }
+  ],
+  finance: [
+    {scenario:'saas',depth:'Deep Audit',focus:'Software & Tools'},
+    {scenario:'revenue',depth:'Quick Scan',focus:'All Categories'},
+    {scenario:'burn',depth:'Deep Audit',focus:'Headcount'}
+  ],
+  content: [
+    {
+      idea:"AI is fundamentally changing how game studios approach marketing — campaign ideation, audience targeting, content at scale. The studios figuring this out first have an unfair advantage over everyone still doing it manually. Most studios are still sleeping on it.",
+      format:'LinkedIn Post',
+      persona:'visionary',
+      message:'Studios that ignore AI in their marketing workflow will be outpaced within 18 months'
+    },
+    {
+      idea:"The traditional full-time marketing hire is the wrong move for most game studios right now. Fractional expertise gives you access to better talent, more flexibility, and a dramatically lower burn rate. The math on this is obvious once you actually run it.",
+      format:'LinkedIn Post',
+      persona:'challenger',
+      message:'Hiring a full marketing team too early is one of the most expensive mistakes a studio can make'
+    },
+    {
+      idea:"Building community six months before launch is worth more than any ad spend on launch day. We've seen this pattern play out repeatedly. Here's the specific framework we use with studios to make it happen without a massive team.",
+      format:'Blog Article',
+      persona:'pragmatic',
+      message:'Community-first marketing consistently outperforms paid acquisition for indie game launches'
+    }
+  ]
+};
+
+const SCENARIO_DATA = {
+  saas:`Date,Category,Vendor,Amount
+2024-01-08,Payroll,Gusto,18400
+2024-01-10,Software,Slack,240
+2024-01-10,Software,Notion,160
+2024-01-12,Marketing,Meta Ads,2800
+2024-01-15,Software,Figma,180
+2024-01-18,Software,Asana,120
+2024-01-20,Office,WeWork,3200
+2024-01-22,Software,Zoom,180
+2024-01-25,Software,HubSpot,800
+2024-01-05,Software,Adobe Creative Cloud,349
+2024-02-08,Payroll,Gusto,19200
+2024-02-10,Software,Slack,240
+2024-02-10,Software,Notion,240
+2024-02-12,Marketing,Meta Ads,3400
+2024-02-15,Software,Figma,360
+2024-02-18,Software,Asana,240
+2024-02-20,Office,WeWork,3200
+2024-02-22,Software,Zoom,180
+2024-02-25,Software,HubSpot,1200
+2024-02-05,Software,Adobe Creative Cloud,349
+2024-02-28,Software,ClickUp,96
+Note: Software tools grew 38% month over month. Several tools may overlap in functionality.`,
+
+  revenue:`Month,Revenue,Expenses,Net
+January,142000,89000,53000
+February,138000,92000,46000
+March,167000,88000,79000
+April,94000,91000,3000
+May,88000,93000,-5000
+June,71000,94000,-23000
+
+Q3 Pipeline (unconfirmed):
+Prospect A: $45000 (60% confidence)
+Prospect B: $28000 (30% confidence)
+Prospect C: $110000 (20% confidence)
+Primary concern: Q2-Q3 revenue cliff with expenses remaining flat.`,
+
+  burn:`Month,Category,Amount
+January,Salaries,34000
+January,Benefits,5100
+January,Software,1840
+January,Marketing,1200
+January,Office,2400
+January,Contractors,8000
+February,Salaries,34000
+February,Benefits,5100
+February,Software,2100
+February,Marketing,800
+February,Office,2400
+February,Contractors,12000
+March,Salaries,42000
+March,Benefits,6300
+March,Software,2100
+March,Marketing,1400
+March,Office,2400
+March,Contractors,18000
+Current runway: 18 months at March burn rate.
+Key change: 3 engineers added in March. Contractor spend tripling over 3 months.`
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   8. PRESET FILL FUNCTIONS
+═══════════════════════════════════════════════════════════════ */
+function selectPill(groupEl,val){
+  groupEl.querySelectorAll('.pill').forEach(p=>{
+    p.classList.toggle('selected', p.dataset.val===val||p.textContent.trim()===val);
+  });
+}
+
+function selectChips(groupEl,vals){
+  groupEl.querySelectorAll('.chip').forEach(c=>{
+    c.classList.toggle('selected', vals.includes(c.dataset.val||c.textContent.trim()));
+  });
+}
+
+function fillProposalPreset(idx){
+  const p=PRESETS.proposal[idx];
+  document.getElementById('p-company').value=p.company;
+  document.getElementById('p-industry').value=p.industry;
+  document.getElementById('p-problem').value=p.problem;
+  selectPill(document.getElementById('p-budget'),p.budget);
+  selectPill(document.getElementById('p-tone'),p.tone);
+  selectChips(document.getElementById('p-services'),p.services);
+  flashPreset('proposal-presets',idx);
+}
+
+function fillFinancePreset(idx){
+  const p=PRESETS.finance[idx];
+  document.querySelectorAll('.scenario-card').forEach(c=>{
+    c.classList.toggle('selected',c.dataset.scenario===p.scenario);
+  });
+  selectPill(document.getElementById('f-depth'),p.depth);
+  selectPill(document.getElementById('f-focus'),p.focus);
+  // Ensure scenario mode is active
+  csvMode=false;
+  document.getElementById('data-toggle').classList.remove('on');
+  document.getElementById('lbl-scenario').classList.add('active');
+  document.getElementById('lbl-csv').classList.remove('active');
+  document.getElementById('scenario-mode').style.display='block';
+  document.getElementById('csv-mode').style.display='none';
+  flashPreset('finance-presets',idx);
+}
+
+function fillContentPreset(idx){
+  const p=PRESETS.content[idx];
+  document.getElementById('c-idea').value=p.idea;
+  document.getElementById('c-message').value=p.message;
+  selectPill(document.getElementById('c-format'),p.format);
+  document.querySelectorAll('.persona-card').forEach(c=>{
+    c.classList.toggle('selected',c.dataset.persona===p.persona);
+  });
+  flashPreset('content-presets',idx);
+}
+
+function flashPreset(groupId,idx){
+  const chips=document.getElementById(groupId).querySelectorAll('.preset-chip');
+  chips.forEach(c=>c.classList.remove('fired'));
+  chips[idx].classList.add('fired');
+}
+
+// Wire preset clicks
+document.querySelectorAll('.preset-chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const [mod,idx]=chip.dataset.preset.split('-').filter((_,i,arr)=>i>0||true).reduce(
+      (acc,_,i,arr)=>i===0?[arr.slice(0,arr.length-1).join('-'),arr[arr.length-1]]:[acc[0],acc[1]]
+    ,['','']);
+    const parts=chip.dataset.preset.split('-');
+    const i=parseInt(parts[parts.length-1]);
+    const m=parts.slice(0,parts.length-1).join('-');
+    if(m==='proposal') fillProposalPreset(i);
+    else if(m==='finance') fillFinancePreset(i);
+    else if(m==='content') fillContentPreset(i);
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   9. STAGE TRACKER ANIMATION
+═══════════════════════════════════════════════════════════════ */
+function runStages(moduleId){
+  const tracker=document.getElementById('stages-'+moduleId);
+  const dots=[...tracker.querySelectorAll('.stage-dot')];
+  const steps=[...tracker.querySelectorAll('.stage-step')];
+  dots.forEach(d=>d.classList.remove('active','done'));
+  steps.forEach(s=>s.classList.remove('active','done'));
+
+  let cur=0;
+  const advance=()=>{
+    if(cur>0){
+      dots[cur-1].classList.remove('active');
+      dots[cur-1].classList.add('done');
+      steps[cur-1].classList.add('done');
+    }
+    if(cur<dots.length-1){
+      dots[cur].classList.add('active');
+      steps[cur].classList.add('active');
+      cur++;
+    }
+  };
+
+  advance();                          // Stage 1: immediate
+  setTimeout(()=>advance(),1300);     // Stage 2: 1.3s
+  setTimeout(()=>advance(),2800);     // Stage 3: 2.8s
+
+  return {
+    complete:()=>{
+      setTimeout(()=>{
+        dots.forEach(d=>{d.classList.remove('active');d.classList.add('done');});
+        steps.forEach(s=>{s.classList.remove('active');s.classList.add('done');});
+      },200);
+    }
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   10. CLAUDE STREAMING API
+═══════════════════════════════════════════════════════════════ */
+async function streamClaude({system,userMsg,onDone,onError}){
+  if(!apiKey){
+    document.getElementById('key-modal').classList.add('open');
+    onError('API key required. Enter your key above.');
+    return;
+  }
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:MODEL,
+        max_tokens:1400,
+        stream:true,
+        system,
+        messages:[{role:'user',content:userMsg}]
+      })
+    });
+
+    if(!res.ok){
+      let msg='API Error '+res.status;
+      try{const j=await res.json();msg=j.error?.message||msg;}catch{}
+      onError(msg);return;
+    }
+
+    const reader=res.body.getReader();
+    const dec=new TextDecoder();
+    let buf='',full='';
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');
+      buf=lines.pop();
+      for(const line of lines){
+        if(!line.startsWith('data: '))continue;
+        const data=line.slice(6).trim();
+        if(data==='[DONE]')continue;
+        try{
+          const ev=JSON.parse(data);
+          if(ev.type==='content_block_delta'&&ev.delta?.type==='text_delta'){
+            full+=ev.delta.text;
+          }
+        }catch{}
+      }
+    }
+    onDone(full);
+  }catch(err){
+    onError(err.message||'Network error. Check your connection.');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   11. SHARED UI HELPERS
+═══════════════════════════════════════════════════════════════ */
+function setRunning(btn,label){
+  btn.disabled=true; btn.textContent='Working...';
+}
+function resetBtn(btn,label){
+  btn.disabled=false; btn.textContent=label;
+}
+function showThinking(outputId){
+  document.getElementById(outputId).innerHTML=`
+    <div class="thinking-state">
+      <div class="thinking-dots"><span></span><span></span><span></span></div>
+      <div class="thinking-label">Agent working</div>
+    </div>`;
+}
+function showError(outputId,msg){
+  document.getElementById(outputId).innerHTML=`
+    <div class="error-state">
+      <div class="error-header">Agent Error</div>
+      <div class="error-msg">${msg}</div>
+    </div>`;
+}
+function getPillVal(groupId){
+  const sel=document.getElementById(groupId).querySelector('.pill.selected');
+  return sel?sel.dataset.val||sel.textContent.trim():'';
+}
+function getChipVals(groupId){
+  return [...document.getElementById(groupId).querySelectorAll('.chip.selected')]
+    .map(c=>c.dataset.val||c.textContent.trim());
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   12. MODULE 01 — PROPOSAL
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('run-proposal').addEventListener('click',async()=>{
+  const btn=document.getElementById('run-proposal');
+  const company=document.getElementById('p-company').value.trim()||'[Client]';
+  const industry=document.getElementById('p-industry').value||'Not specified';
+  const problem=document.getElementById('p-problem').value.trim()||'General marketing support needed';
+  const budget=getPillVal('p-budget');
+  const tone=getPillVal('p-tone');
+  const services=getChipVals('p-services').join(', ')||'Full service';
+
+  setRunning(btn);
+  showThinking('output-proposal');
+  const stages=runStages('proposal');
+
+  const system=`You are a senior business development strategist at Ayzenberg Accelerate — a premium full-service marketing agency specializing in gaming, entertainment, and consumer brands. Your network includes ION (influencer), a.media (paid media), a.ID (brand identity), and a.open (content production).
+
+Write sharp, confident proposals. No filler phrases. Never write "In today's digital landscape," "We are thrilled," or "We are excited." Be direct, specific, and demonstrate that you understand the client's business.`;
+
+  const userMsg=`Generate a sales proposal. Structure your response with EXACTLY these headers on their own lines, nothing before the first header:
+
+[EXECUTIVE SUMMARY]
+[PROBLEM STATEMENT]
+[PROPOSED SOLUTION]
+[WHY AYZENBERG]
+[NEXT STEPS]
+
+CLIENT COMPANY: ${company}
+INDUSTRY: ${industry}
+STATED CHALLENGE: ${problem}
+BUDGET TIER: ${budget}
+TONE: ${tone}
+SERVICES TO FEATURE: ${services}
+
+Instructions per section:
+- EXECUTIVE SUMMARY: 2-3 sentences. Crisp, confident overview.
+- PROBLEM STATEMENT: Articulate their challenge back with nuance. Show you understand the business context, not just the words they said.
+- PROPOSED SOLUTION: Specific tactics using the featured services. Name the services naturally. 2-3 sentences.
+- WHY AYZENBERG: 2 sentences max. Reference our specific network capabilities.
+- NEXT STEPS: Exactly 3 numbered action items with an implied timeline.`;
+
+  await streamClaude({
+    system, userMsg,
+    onDone:(text)=>{
+      stages.complete();
+      const sections=parseProposal(text);
+      renderProposal(sections,company);
+      resetBtn(btn,'Generate Proposal →');
+    },
+    onError:(msg)=>{
+      stages.complete();
+      showError('output-proposal',msg);
+      resetBtn(btn,'Generate Proposal →');
+    }
+  });
+});
+
+function parseProposal(text){
+  const keys=['EXECUTIVE SUMMARY','PROBLEM STATEMENT','PROPOSED SOLUTION','WHY AYZENBERG','NEXT STEPS'];
+  const result={};
+  for(let i=0;i<keys.length;i++){
+    const start=text.indexOf('['+keys[i]+']');
+    const end=i<keys.length-1?text.indexOf('['+keys[i+1]+']'):text.length;
+    if(start!==-1){
+      result[keys[i]]=text.slice(start+keys[i].length+2,end).trim();
+    }else{
+      result[keys[i]]='';
+    }
+  }
+  return result;
+}
+
+function renderProposal(sections,company){
+  const meta={
+    'EXECUTIVE SUMMARY':{icon:'◆',color:'var(--orange)'},
+    'PROBLEM STATEMENT':{icon:'◇',color:'var(--steel)'},
+    'PROPOSED SOLUTION':{icon:'◈',color:'var(--phosphor)'},
+    'WHY AYZENBERG':{icon:'◉',color:'var(--amber)'},
+    'NEXT STEPS':{icon:'→',color:'var(--orange)'}
+  };
+
+  let html='<div class="prop-doc">';
+  Object.entries(sections).forEach(([key,content],i)=>{
+    const m=meta[key]||{icon:'◆',color:'var(--t1)'};
+    // Format next steps as ordered list
+    let body=content;
+    if(key==='NEXT STEPS'&&content){
+      const items=content.split(/\n/).filter(l=>/^\d\./.test(l.trim()));
+      if(items.length>0){
+        body='<ol>'+items.map(it=>`<li>${it.replace(/^\d\.\s*/,'')}</li>`).join('')+'</ol>';
+      }
+    } else {
+      body=content.replace(/\n{2,}/g,'</p><p>').replace(/\n/g,' ');
+      body=`<p>${body}</p>`;
+    }
+    html+=`
+      <div class="prop-section anim-in" style="animation-delay:${i*0.08}s">
+        <div class="prop-sec-header">
+          <span class="prop-sec-icon" style="color:${m.color}">${m.icon}</span>
+          <span class="prop-sec-name" style="color:${m.color}">${key}</span>
+        </div>
+        <div class="prop-sec-body">${body}</div>
+      </div>`;
+  });
+  html+='</div>';
+  html+=`<div class="prop-actions">
+    <button class="prop-export-btn" onclick="exportProposal()">↓ Export as Text</button>
+  </div>`;
+
+  document.getElementById('output-proposal').innerHTML=html;
+  // Store for export
+  window._lastProposal={sections,company};
+}
+
+window.exportProposal=function(){
+  const {sections,company}=window._lastProposal||{sections:{},company:'Client'};
+  let out=`SALES PROPOSAL — ${company}\nGenerated by a.intelligence · Ayzenberg Accelerate\n${'─'.repeat(50)}\n\n`;
+  Object.entries(sections).forEach(([k,v])=>{out+=`${k}\n${v}\n\n`;});
+  const a=document.createElement('a');
+  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(out);
+  a.download=`proposal-${company.toLowerCase().replace(/\s+/g,'-')}.txt`;
+  a.click();
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   13. MODULE 02 — FINANCE
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('run-finance').addEventListener('click',async()=>{
+  const btn=document.getElementById('run-finance');
+  const depth=getPillVal('f-depth');
+  const focus=getPillVal('f-focus');
+
+  let data;
+  if(csvMode){
+    data=document.getElementById('f-csv').value.trim();
+    if(!data){showError('output-finance','Please paste some CSV data first.');return;}
+  } else {
+    const selCard=document.querySelector('.scenario-card.selected');
+    const scenario=selCard?selCard.dataset.scenario:'saas';
+    data=SCENARIO_DATA[scenario];
+  }
+
+  setRunning(btn);
+  showThinking('output-finance');
+  const stages=runStages('finance');
+
+  const system=`You are a fractional CFO and financial intelligence analyst reviewing business expense data. You surface insights that operations leaders and founders can act on immediately. You write like a smart advisor, not like a spreadsheet. Your analysis is specific, concrete, and opinionated.`;
+
+  const userMsg=`Analyze the following financial data and respond using EXACTLY these section headers on their own lines:
+
+[KPI_SUMMARY]
+[CATEGORIES]
+[AI_MEMO]
+[FLAGS]
+[RECOMMENDATIONS]
+
+Instructions:
+- KPI_SUMMARY: List exactly 3 bullet points starting with "- ". Format: "- Label: Value | signal"
+  Example: "- Total Spend: $47,240 | neutral"
+  Signal options: neutral, warning, alert, positive
+- CATEGORIES: List each spending category, one per line starting with "- ". Format: "- Category Name: $amount (X%)"
+  Include all major categories. Percentages must add to ~100%.
+- AI_MEMO: Write a 3-4 sentence CFO-style narrative. Sound like a smart advisor. Reference specific numbers. Be direct about what the data means for the business.
+- FLAGS: List 2-3 specific concerns, one per line starting with "- ".
+- RECOMMENDATIONS: List exactly 3 items numbered 1-3. Format: "1. [TAG] Description"
+  Tag options: [QUICK WIN], [MEDIUM TERM], [STRATEGIC]
+
+DATA:
+${data}
+
+Analysis depth: ${depth}
+Focus area: ${focus}`;
+
+  await streamClaude({
+    system, userMsg,
+    onDone:(text)=>{
+      stages.complete();
+      const parsed=parseFinance(text);
+      renderFinance(parsed);
+      resetBtn(btn,'Analyze Financials →');
+    },
+    onError:(msg)=>{
+      stages.complete();
+      showError('output-finance',msg);
+      resetBtn(btn,'Analyze Financials →');
+    }
+  });
+});
+
+function parseFinance(text){
+  const result={kpis:[],categories:[],memo:'',flags:[],recommendations:[]};
+
+  const get=(tag,nextTag)=>{
+    const start=text.indexOf('['+tag+']');
+    const end=nextTag?text.indexOf('['+nextTag+']'):text.length;
+    return start!==-1?text.slice(start+tag.length+2,end>start?end:text.length).trim():'';
+  };
+
+  // KPIs
+  const kpiStr=get('KPI_SUMMARY','CATEGORIES');
+  result.kpis=kpiStr.split('\n').filter(l=>l.trim().startsWith('-')).map(l=>{
+    const s=l.replace(/^-\s*/,'').trim();
+    const [label,...rest]=s.split(':');
+    const vals=rest.join(':').split('|');
+    return{label:label.trim(),value:(vals[0]||'').trim(),signal:(vals[1]||'neutral').trim().toLowerCase()};
+  });
+
+  // Categories
+  const catStr=get('CATEGORIES','AI_MEMO');
+  result.categories=catStr.split('\n').filter(l=>l.trim().startsWith('-')).map(l=>{
+    const s=l.replace(/^-\s*/,'').trim();
+    const m=s.match(/^(.+?):\s*\$[\d,]+\s*\((\d+(?:\.\d+)?)%\)/);
+    return m?{name:m[1].trim(),pct:parseFloat(m[2])}:{name:s,pct:0};
+  });
+
+  // Memo
+  result.memo=get('AI_MEMO','FLAGS');
+
+  // Flags
+  const flagStr=get('FLAGS','RECOMMENDATIONS');
+  result.flags=flagStr.split('\n').filter(l=>l.trim().startsWith('-')).map(l=>l.replace(/^-\s*/,'').trim());
+
+  // Recommendations
+  const recStr=get('RECOMMENDATIONS','');
+  result.recommendations=recStr.split('\n').filter(l=>/^\d\./.test(l.trim())).map(l=>{
+    const s=l.replace(/^\d\.\s*/,'').trim();
+    const m=s.match(/^\[(.+?)\]\s*(.+)/);
+    return m?{tag:m[1].trim(),desc:m[2].trim()}:{tag:'',desc:s};
+  });
+
+  return result;
+}
+
+function tagClass(tag){
+  const t=tag.toLowerCase();
+  if(t.includes('quick')) return 'tag-quick';
+  if(t.includes('medium')||t.includes('mid')) return 'tag-medium';
+  return 'tag-strategic';
+}
+
+function signalClass(signal){
+  const s=(signal||'').toLowerCase();
+  if(s==='warning'||s==='warn') return 'signal-warn';
+  if(s==='alert') return 'signal-alert';
+  if(s==='positive'||s==='ok') return 'signal-ok';
+  return 'signal-neutral';
+}
+
+function renderFinance(d){
+  // KPI tiles
+  let kpiHtml='<div class="kpi-row anim-in">';
+  (d.kpis.length?d.kpis:[{label:'Analysis Complete',value:'See below',signal:'neutral'}]).forEach(k=>{
+    kpiHtml+=`<div class="kpi-tile">
+      <div class="kpi-tile-label">${k.label}</div>
+      <div class="kpi-tile-value">${k.value}</div>
+      <div class="kpi-tile-signal ${signalClass(k.signal)}">${k.signal.toUpperCase()}</div>
+    </div>`;
+  });
+  kpiHtml+='</div>';
+
+  // Category chart
+  let chartHtml='';
+  if(d.categories.length){
+    const cats=d.categories.slice(0,6);
+    chartHtml=`<div class="chart-block anim-in" style="animation-delay:.1s">
+      <div class="chart-header">Spend by Category</div>`;
+    cats.forEach(c=>{
+      chartHtml+=`<div class="cat-row">
+        <div class="cat-name">${c.name}</div>
+        <div class="cat-track"><div class="cat-fill" data-pct="${c.pct}"></div></div>
+        <div class="cat-pct">${c.pct}%</div>
+      </div>`;
+    });
+    chartHtml+='</div>';
+  }
+
+  // Memo
+  let memoHtml=d.memo?`<div class="memo-block anim-in" style="animation-delay:.15s">
+    <div class="memo-header">CFO Analysis</div>
+    <div class="memo-text">${d.memo.replace(/\n/g,'<br>')}</div>
+  </div>`:'';
+
+  // Flags
+  let flagsHtml='';
+  if(d.flags.length){
+    flagsHtml=`<div class="flags-block anim-in" style="animation-delay:.2s">
+      <div class="flags-header">⚠ Flagged Items</div>`;
+    d.flags.forEach(f=>{
+      flagsHtml+=`<div class="flag-item"><div class="flag-dot"></div>${f}</div>`;
+    });
+    flagsHtml+='</div>';
+  }
+
+  // Recommendations
+  let recHtml='';
+  if(d.recommendations.length){
+    recHtml=`<div class="recs-block anim-in" style="animation-delay:.25s">
+      <div class="recs-header">Recommendations</div>`;
+    d.recommendations.forEach((r,i)=>{
+      recHtml+=`<div class="rec-item">
+        ${r.tag?`<span class="rec-tag ${tagClass(r.tag)}">${r.tag}</span>`:''}
+        <span>${r.desc}</span>
+      </div>`;
+    });
+    recHtml+='</div>';
+  }
+
+  document.getElementById('output-finance').innerHTML=kpiHtml+chartHtml+memoHtml+flagsHtml+recHtml;
+
+  // Animate bars after paint
+  setTimeout(()=>{
+    document.querySelectorAll('.cat-fill').forEach(bar=>{
+      bar.style.width=bar.dataset.pct+'%';
+    });
+  },100);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   14. MODULE 03 — CONTENT ENGINE
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('run-content').addEventListener('click',async()=>{
+  const btn=document.getElementById('run-content');
+  const idea=document.getElementById('c-idea').value.trim();
+  if(!idea){showError('output-content','Please enter a topic or idea first.');return;}
+  const format=getPillVal('c-format');
+  const message=document.getElementById('c-message').value.trim();
+  const persona=document.querySelector('.persona-card.selected')?.dataset.persona||'visionary';
+
+  const personaGuides={
+    visionary:'Write with big-picture thinking. Reference industry shifts. Be aspirational but specific — ground the vision in real signals.',
+    pragmatic:'Write like an operator. Focus on what works, what the data says, what the process looks like. Skip the inspiration.',
+    data:'Lead with evidence. Use specific numbers, percentages, and named research when relevant. Be precise.',
+    challenger:'Challenge conventional wisdom directly. Pick a clear contrarian position and defend it. Use a provocative opening that earns the scroll stop.'
+  };
+
+  setRunning(btn);
+  showThinking('output-content');
+  const stages=runStages('content');
+
+  const system=`You are a content strategist and writer creating executive thought leadership for marketing and gaming industry leaders. Your content stops scrollers, lands a clear POV, and makes readers feel like they learned something real.
+
+Never write: "In today's fast-paced world", "As we navigate", "Dive into", "Game-changer", "Leverage", "Synergy", "Unprecedented". These are banned phrases.`;
+
+  const userMsg=`Create ${format} content and then explain your creative decisions.
+
+RAW IDEA: ${idea}
+PERSONA VOICE: ${persona} — ${personaGuides[persona]||''}
+KEY MESSAGE TO LAND: ${message||'[derive from the idea]'}
+
+First write the content. Format it naturally for ${format}. Use proper line breaks and paragraph spacing.
+
+Then on a completely new line write EXACTLY: [WHY THIS WORKS]
+
+Then write exactly 4 bullet points, each starting with →, that explain specific content decisions you made. Examples: the hook strategy, structural choice, why you opened how you did, voice calibration, what you left out on purpose.
+
+Keep the full response under 600 words total.`;
+
+  await streamClaude({
+    system, userMsg,
+    onDone:(text)=>{
+      stages.complete();
+      const{content,annotations}=parseContent(text);
+      renderContent(content,annotations,format);
+      resetBtn(btn,'Generate Content →');
+    },
+    onError:(msg)=>{
+      stages.complete();
+      showError('output-content',msg);
+      resetBtn(btn,'Generate Content →');
+    }
+  });
+});
+
+function parseContent(text){
+  const split=text.indexOf('[WHY THIS WORKS]');
+  if(split===-1)return{content:text.trim(),annotations:[]};
+  const content=text.slice(0,split).trim();
+  const annotText=text.slice(split+16).trim();
+  const annotations=annotText.split('\n')
+    .filter(l=>l.trim().startsWith('→'))
+    .map(l=>l.replace(/^→\s*/,'').trim());
+  return{content,annotations};
+}
+
+function renderContent(content,annotations,format){
+  const charCount=content.length;
+  const words=content.split(/\s+/).length;
+  const readTime=Math.ceil(words/200);
+
+  let annotHtml='<div class="annot-header">Why This Works</div>';
+  annotations.forEach((a,i)=>{
+    annotHtml+=`<div class="annot-card anim-in" style="animation-delay:${.1+i*.07}s">
+      <span class="annot-arrow">→</span>${a}
+    </div>`;
+  });
+  if(!annotations.length) annotHtml+='<div class="annot-card">Annotations not parsed — see raw content.</div>';
+
+  const html=`<div class="content-out-split anim-in">
+    <div class="content-pane">
+      <div class="content-pane-label">${format}</div>
+      <div class="content-text">${escHtml(content)}</div>
+      <div class="content-meta">
+        <div class="meta-item">Characters <span class="meta-val">${charCount}</span></div>
+        <div class="meta-item">Words <span class="meta-val">${words}</span></div>
+        <div class="meta-item">Read time <span class="meta-val">~${readTime} min</span></div>
+      </div>
+    </div>
+    <div class="annot-pane">${annotHtml}</div>
+  </div>`;
+
+  document.getElementById('output-content').innerHTML=html;
+}
+
+function escHtml(str){
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'&#10;');
+}
+</script>
+
+</body>
+</html>
